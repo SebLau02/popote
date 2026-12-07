@@ -5,7 +5,6 @@ import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { createPin } from '../../data/usecases.ts';
 import { api, BACKUP_INTERVAL_DAYS } from '../../services/config.ts';
-import { runBackup } from '../../services/backup.ts';
 import { hashPin } from '../../services/identity.ts';
 import { errorMessage, useApp } from '../../state/AppProvider.tsx';
 import { Icon } from '../../ui/Icon.tsx';
@@ -21,7 +20,7 @@ const formatDate = (timestamp: number) => {
 };
 
 export default function Parametres() {
-  const { data, deviceId, pinHash, pin, savePin, run, refresh } = useApp();
+  const { data, deviceId, pinHash, pin, savePin, run, sync, syncSoon } = useApp();
   const router = useRouter();
   const c = useColors();
   const [busy, setBusy] = useState(false);
@@ -38,12 +37,11 @@ export default function Parametres() {
   const backup = async () => {
     setBusy(true);
     try {
-      const result = await runBackup();
-      Alert.alert(result === 'sent' ? 'Sauvegarde effectuée' : 'Rien à sauvegarder');
+      const result = await sync();
+      Alert.alert(result === 'sent' ? 'Sauvegarde effectuée' : 'Tout est à jour');
     } catch (error) {
       Alert.alert('Sauvegarde impossible', errorMessage(error));
     } finally {
-      await refresh();
       setBusy(false);
     }
   };
@@ -56,6 +54,7 @@ export default function Parametres() {
         await store.changePin(deviceId, next.pinHash);
         await savePin(next.pin, next.pinHash);
       });
+      syncSoon();
     } catch (error) {
       Alert.alert('Nouveau code impossible', errorMessage(error));
     } finally {
@@ -102,7 +101,7 @@ export default function Parametres() {
                   lastBackupAt
                     ? `Dernière sauvegarde le ${formatDate(lastBackupAt)}.`
                     : "Aucune sauvegarde pour l'instant."
-                } Sauvegarde automatique tous les ${BACKUP_INTERVAL_DAYS} jours, uniquement s'il y a des changements.`
+                } Envoi à l'ouverture de l'application et tous les ${BACKUP_INTERVAL_DAYS} jours, uniquement s'il y a des changements.`
               : "La sauvegarde en ligne n'est pas encore configurée : les recettes restent sur ce téléphone."}
           </Txt>
           <Button

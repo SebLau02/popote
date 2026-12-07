@@ -1,26 +1,29 @@
 import type { Backup, Catalog } from './store.ts';
 
 /**
- * Contrat attendu des routes du portfolio (pas encore écrites).
- * Toutes exigent `Authorization: Bearer <token>`.
+ * Routes du portfolio (`lib/popote.ts`). Toutes exigent `Authorization: Bearer <token>`.
  *
  * PUT  /api/popote/backup            corps : Backup. Remplace les données de `deviceId`.
+ *                                    Répond { missingImages } : les photos à envoyer.
  * GET  /api/popote/recipes           toutes les recettes (Catalog), `ownerPinHash` vide.
  * GET  /api/popote/recipes?pinHash=  les recettes de ce code (Catalog).
  * POST /api/popote/pins              corps : { pinHash }. 201 réservé, 409 déjà pris.
+ * GET, PUT /api/popote/images/<nom>  une photo.
  */
 export type ApiConfig = { baseUrl: string; token: string };
+
+/** Adresse d'une photo, pour le transfert direct de fichier. */
+export type Remote = { url: string; headers: Record<string, string> };
 
 export type Api = ReturnType<typeof createApi>;
 
 export function createApi(config: ApiConfig, fetchFn: typeof fetch = fetch) {
+  const url = (path: string) => `${config.baseUrl.replace(/\/$/, '')}/api/popote${path}`;
+  const authorization = { Authorization: `Bearer ${config.token}` };
   const request = (path: string, init: RequestInit = {}) =>
-    fetchFn(`${config.baseUrl.replace(/\/$/, '')}/api/popote${path}`, {
+    fetchFn(url(path), {
       ...init,
-      headers: {
-        Authorization: `Bearer ${config.token}`,
-        'Content-Type': 'application/json',
-      },
+      headers: { ...authorization, 'Content-Type': 'application/json' },
     });
 
   const ensureOk = (response: Response) => {
@@ -29,8 +32,16 @@ export function createApi(config: ApiConfig, fetchFn: typeof fetch = fetch) {
   };
 
   return {
-    async pushBackup(backup: Backup): Promise<void> {
-      ensureOk(await request('/backup', { method: 'PUT', body: JSON.stringify(backup) }));
+    /** Renvoie les chemins des photos que le serveur n'a pas encore. */
+    async pushBackup(backup: Backup): Promise<string[]> {
+      const response = ensureOk(
+        await request('/backup', { method: 'PUT', body: JSON.stringify(backup) }),
+      );
+      return ((await response.json()) as { missingImages: string[] }).missingImages;
+    },
+    image(path: string): Remote {
+      const name = path.slice(path.lastIndexOf('/') + 1);
+      return { url: url(`/images/${encodeURIComponent(name)}`), headers: authorization };
     },
     async fetchRecipes(pinHash?: string): Promise<Catalog> {
       const query = pinHash ? `?pinHash=${encodeURIComponent(pinHash)}` : '';

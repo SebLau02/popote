@@ -14,7 +14,7 @@ import { radius, space, useColors } from '../../ui/theme.ts';
 
 export default function FicheRecette() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data, deviceId, run } = useApp();
+  const { data, deviceId, run, syncSoon } = useApp();
   const router = useRouter();
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -42,6 +42,7 @@ export default function FicheRecette() {
           void run(async (store) => {
             const image = await store.deleteRecipe(recipe.id, deviceId);
             if (image) deleteRecipeImage(image);
+            syncSoon();
           });
         },
       },

@@ -1,10 +1,20 @@
 import { useRouter } from 'expo-router';
-import { FlatList, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useState } from 'react';
+import {
+  Alert,
+  FlatList,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { filterRecipes, type IngredientMode } from '../../domain/filter.ts';
 import { plural } from '../../domain/quantities.ts';
-import { useApp } from '../../state/AppProvider.tsx';
+import { api } from '../../services/config.ts';
+import { errorMessage, useApp } from '../../state/AppProvider.tsx';
 import { Button, Chip, LinkText, SearchField, SegmentedControl, Txt } from '../../ui/primitives.tsx';
 import { RecipeCard } from '../../ui/recipe.tsx';
 import { space, useColors } from '../../ui/theme.ts';
@@ -15,7 +25,8 @@ const MODES: { value: IngredientMode; label: string }[] = [
 ];
 
 export default function Catalogue() {
-  const { data, deviceId, filters, setFilters, run } = useApp();
+  const { data, deviceId, filters, setFilters, run, sync } = useApp();
+  const [refreshing, setRefreshing] = useState(false);
   const router = useRouter();
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -49,6 +60,17 @@ export default function Catalogue() {
       : filters.mode === 'all'
         ? ' avec tous les ingrédients choisis'
         : ' avec au moins un ingrédient choisi';
+
+  const pull = async () => {
+    setRefreshing(true);
+    try {
+      await sync();
+    } catch (error) {
+      Alert.alert('Actualisation impossible', errorMessage(error));
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const header = (
     <View style={styles.header}>
@@ -125,6 +147,17 @@ export default function Catalogue() {
       contentContainerStyle={[styles.content, { paddingTop: insets.top + space.s3 }]}
       columnWrapperStyle={styles.columns}
       keyboardShouldPersistTaps="handled"
+      refreshControl={
+        api ? (
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void pull()}
+            progressViewOffset={insets.top}
+            colors={[c.paprika]}
+            tintColor={c.paprika}
+          />
+        ) : undefined
+      }
       numColumns={2}
       data={recipes}
       keyExtractor={(recipe) => recipe.id}

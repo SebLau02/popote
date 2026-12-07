@@ -22,7 +22,7 @@ import { aisleColors, radius, space, useColors } from '../ui/theme.ts';
 
 export default function Edition() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { data, deviceId, pinHash, savePin, run } = useApp();
+  const { data, deviceId, pinHash, savePin, run, syncSoon } = useApp();
   const router = useRouter();
   const c = useColors();
 
@@ -62,6 +62,7 @@ export default function Edition() {
       store.saveRecipe(input, { deviceId, pinHash: hash }, existing?.id),
     );
     if (!recipeId) return;
+    syncSoon();
     if (existing?.imagePath && existing.imagePath !== imagePath) {
       deleteRecipeImage(existing.imagePath);
     }

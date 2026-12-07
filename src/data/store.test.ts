@@ -6,7 +6,7 @@ import type { Api } from './api.ts';
 import type { Db } from './db.ts';
 import { migrate } from './migrations.ts';
 import { createStore, ReadOnlyRecipeError, type RecipeInput } from './store.ts';
-import { recoverWithPin, syncIfDirty } from './usecases.ts';
+import { recoverWithPin, syncAll, syncIfDirty, type Photos } from './usecases.ts';
 
 function memoryDb(): Db {
   const sqlite = new DatabaseSync(':memory:');
@@ -31,6 +31,13 @@ function memoryDb(): Db {
     },
   };
 }
+
+const noPhotos: Photos = {
+  exists: () => false,
+  upload: async () => {},
+  download: async () => {},
+  remove: () => {},
+};
 
 async function newStore() {
   const db = memoryDb();
@@ -110,20 +117,21 @@ test('synchro : rien sans changement, reste en attente si écriture pendant envo
     pushBackup: async () => {
       pushes++;
       await duringPush();
+      return [];
     },
   } as unknown as Api;
 
-  assert.equal(await syncIfDirty(store, api, 'old'), 'clean');
+  assert.equal(await syncIfDirty(store, api, 'old', noPhotos), 'clean');
   assert.equal(pushes, 0);
 
   const id = await store.saveRecipe(input, owner);
-  assert.equal(await syncIfDirty(store, null, 'old'), 'unconfigured');
+  assert.equal(await syncIfDirty(store, null, 'old', noPhotos), 'unconfigured');
   duringPush = () => store.planRecipe(id, 2);
-  assert.equal(await syncIfDirty(store, api, 'old', () => 99), 'sent');
+  assert.equal(await syncIfDirty(store, api, 'old', noPhotos, () => 99), 'sent');
   assert.deepEqual(await store.load().then((d) => d.sync), { isDirty: true, lastBackupAt: 99 });
 
   duringPush = async () => {};
-  await syncIfDirty(store, api, 'old');
+  await syncIfDirty(store, api, 'old', noPhotos);
   assert.equal((await store.getSyncState()).isDirty, false);
 });
 
@@ -160,4 +168,69 @@ test('code oublié : transfert manuel côté serveur puis nouveau téléchargeme
     'new',
   );
   assert.equal((await newPhone.load()).recipes[0]!.ownerDeviceId, 'new');
+});
+
+test('réception : les recettes des autres suivent le serveur, sans rien à renvoyer', async () => {
+  const author = await newStore();
+  const id = await author.saveRecipe({ ...input, imagePath: 'recipes/a.jpg' }, owner);
+  let { backup: server } = await author.exportBackup('old');
+
+  const reader = await newStore();
+  const files = new Set<string>();
+  const photos: Photos = {
+    ...noPhotos,
+    exists: (path) => files.has(path),
+    download: async (path) => void files.add(path),
+    remove: (path) => void files.delete(path),
+  };
+  const api = {
+    fetchRecipes: async () => server,
+    image: () => ({ url: '', headers: {} }),
+    pushBackup: async () => [],
+  } as unknown as Api;
+
+  await syncAll(reader, api, 'reader', photos);
+  assert.equal((await reader.load()).recipes[0]!.imagePath, 'recipes/a.jpg');
+  assert.deepEqual([...files], ['recipes/a.jpg']);
+  assert.equal((await reader.getSyncState()).isDirty, false);
+
+  // Planifiée puis reçue à l'identique : rien de nouveau à envoyer.
+  await reader.planRecipe(id, 4);
+  await syncAll(reader, api, 'reader', photos);
+  assert.equal((await reader.getSyncState()).isDirty, false);
+
+  // Supprimée par son auteur : elle disparaît, ainsi que sa photo.
+  server = { ...server, recipes: [] };
+  await syncAll(reader, api, 'reader', photos);
+  const data = await reader.load();
+  assert.equal(data.recipes.length, 0);
+  assert.equal(data.mealPlan.length, 0);
+  assert.equal(files.size, 0);
+});
+
+test('réception : une suppression pas encore envoyée n’est pas annulée', async () => {
+  const store = await newStore();
+  const id = await store.saveRecipe(input, owner);
+  const { backup } = await store.exportBackup('old');
+  await store.deleteRecipe(id, 'old');
+
+  await store.importCatalog(backup, 'old', { complete: true });
+  assert.equal((await store.load()).recipes.length, 0);
+});
+
+test("réception : l'ancien téléphone perd la main sur une recette reprise ailleurs", async () => {
+  const oldPhone = await newStore();
+  await oldPhone.saveRecipe(input, owner);
+  const { backup } = await oldPhone.exportBackup('old');
+  const taken = {
+    ...backup,
+    recipes: backup.recipes.map((r) => ({
+      ...r,
+      ownerDeviceId: 'new',
+      lastModified: r.lastModified + 1,
+    })),
+  };
+
+  await oldPhone.importCatalog(taken, 'old', { complete: true });
+  assert.equal((await oldPhone.load()).recipes[0]!.ownerDeviceId, 'new');
 });

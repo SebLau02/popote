@@ -4,7 +4,7 @@ export const DEVELOPER_EMAIL = 'sebastien.lau2021@gmail.com';
 
 export const BACKUP_INTERVAL_DAYS = 3;
 
-// Renseigner dans .env.local quand les routes du portfolio existeront.
+// Renseignés dans .env.local (non versionné).
 const baseUrl = process.env.EXPO_PUBLIC_API_URL;
 const token = process.env.EXPO_PUBLIC_API_TOKEN;
 

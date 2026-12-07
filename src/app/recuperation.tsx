@@ -16,7 +16,7 @@ import { Button, LinkText, Txt } from '../ui/primitives.tsx';
 import { radius, space, useColors } from '../ui/theme.ts';
 
 export default function Recuperation() {
-  const { data, deviceId, savePin, run } = useApp();
+  const { data, deviceId, savePin, run, syncSoon } = useApp();
   const router = useRouter();
   const c = useColors();
   const input = useRef<ComponentRef<typeof TextInput>>(null);
@@ -35,6 +35,7 @@ export default function Recuperation() {
     const result = await run((store) => recoverWithPin(store, api, deviceId, pinHash));
     if (result && result.found > 0) {
       await savePin(value, pinHash);
+      syncSoon();
       const { claimed } = result;
       setStatus({
         ok: true,
@@ -57,14 +58,6 @@ export default function Recuperation() {
       input.current?.blur();
       void recover(value);
     }
-  };
-
-  const download = async () => {
-    setBusy(true);
-    await run(async (store) => {
-      if (api) await store.importCatalog(await api.fetchRecipes(), deviceId);
-    });
-    setBusy(false);
   };
 
   const sendMail = async () => {
@@ -130,14 +123,6 @@ export default function Recuperation() {
             le transfert manuel.
           </Txt>
         </View>
-        <Button
-          small
-          variant="ghost"
-          icon="cloud"
-          label="Télécharger les recettes sauvegardées"
-          disabled={!api || busy}
-          onPress={() => void download()}
-        />
         {readOnly.length === 0 ? (
           <Txt v="bodySm" color="inkMuted">
             Aucune recette en lecture seule sur ce téléphone.

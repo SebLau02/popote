@@ -266,6 +266,25 @@ export function createStore(db: Db, deps: { now: () => number; newId: () => stri
     return changes;
   }
 
+  /** Ce que ce téléphone envoie au serveur : ses recettes, son planning, sa liste. */
+  async function readBackup(deviceId: string): Promise<Backup> {
+    const recipes = (await readRecipes()).filter((r) => r.ownerDeviceId === deviceId);
+    const mealPlan = await readPlan();
+    const shopping = await readShopping();
+    const used = new Set([
+      ...recipes.flatMap((r) => r.ingredients.map((line) => line.ingredientId)),
+      ...shopping.flatMap((entry) => (entry.ingredientId ? [entry.ingredientId] : [])),
+    ]);
+    const ingredients = (await readIngredients()).filter((i) => used.has(i.id));
+    return { deviceId, recipes, ingredients, mealPlan, shopping };
+  }
+
+  /** Comparable d'un moment à l'autre : la reconstruction de la liste change les horodatages. */
+  const fingerprint = async (deviceId: string) =>
+    JSON.stringify(await readBackup(deviceId), (key, value: unknown) =>
+      key === 'lastModified' ? undefined : value,
+    );
+
   return {
     load: (): Promise<Snapshot> =>
       enqueue(async () => {
@@ -401,12 +420,21 @@ export function createStore(db: Db, deps: { now: () => number; newId: () => stri
 
     /**
      * Intègre des recettes téléchargées. La copie locale fait foi pour les recettes de cet
-     * appareil ; les autres sont remplacées si le serveur est plus récent ou nous les attribue.
+     * appareil, sauf si elles ont été reprises ailleurs ; le serveur fait foi pour les autres.
+     * `complete` : le catalogue est entier, les recettes des autres qui n'y sont plus sont
+     * retirées. Renvoie les chemins des photos devenues inutiles.
      */
-    importCatalog: (catalog: Catalog, deviceId: string): Promise<number> =>
+    importCatalog: (
+      catalog: Catalog,
+      deviceId: string,
+      { complete = false } = {},
+    ): Promise<string[]> =>
       transaction(async () => {
+        const { isDirty } = await readSync();
+        const before = await fingerprint(deviceId);
+        const obsolete: string[] = [];
+
         for (const ingredient of catalog.ingredients) await insertIngredient(ingredient);
-        let imported = 0;
         for (const remote of catalog.recipes) {
           const local = await db.getFirstAsync<{
             owner_device_id: string;
@@ -418,43 +446,48 @@ export function createStore(db: Db, deps: { now: () => number; newId: () => stri
              FROM recipes WHERE id = ?`,
             [remote.id],
           );
-          if (local?.owner_device_id === deviceId) continue;
-          if (
-            local &&
-            remote.ownerDeviceId !== deviceId &&
-            remote.lastModified < local.last_modified
-          ) {
+          if (local?.owner_device_id === deviceId) {
+            if (remote.ownerDeviceId === deviceId || remote.lastModified < local.last_modified) {
+              continue;
+            }
+          } else if (!local && remote.ownerDeviceId === deviceId && isDirty) {
+            // Peut-être supprimée ici sans que le serveur le sache encore.
             continue;
           }
           await writeRecipe({
             ...remote,
-            // Les photos ne sont pas encore transférées entre appareils.
-            imagePath: local?.image_path ?? null,
             ownerPinHash: remote.ownerPinHash || (local?.owner_pin_hash ?? ''),
           });
-          imported++;
+          if (local?.image_path && local.image_path !== remote.imagePath) {
+            obsolete.push(local.image_path);
+          }
         }
-        if (imported > 0) {
-          await rebuildShopping();
-          await touch();
+
+        if (complete) {
+          const listed = new Set(catalog.recipes.map((recipe) => recipe.id));
+          const others = await db.getAllAsync<{ id: string; image_path: string | null }>(
+            'SELECT id, image_path FROM recipes WHERE owner_device_id <> ?',
+            [deviceId],
+          );
+          for (const { id, image_path } of others) {
+            if (listed.has(id)) continue;
+            await db.runAsync('DELETE FROM recipes WHERE id = ?', [id]);
+            if (image_path) obsolete.push(image_path);
+          }
         }
-        return imported;
+
+        await rebuildShopping();
+        if ((await fingerprint(deviceId)) !== before) await touch();
+        return obsolete;
       }),
 
     getSyncState: () => enqueue(readSync),
 
     exportBackup: (deviceId: string): Promise<{ backup: Backup; revision: number }> =>
       enqueue(async () => {
-        const recipes = (await readRecipes()).filter((r) => r.ownerDeviceId === deviceId);
-        const mealPlan = await readPlan();
-        const shopping = await readShopping();
-        const used = new Set([
-          ...recipes.flatMap((r) => r.ingredients.map((line) => line.ingredientId)),
-          ...shopping.flatMap((entry) => (entry.ingredientId ? [entry.ingredientId] : [])),
-        ]);
-        const ingredients = (await readIngredients()).filter((i) => used.has(i.id));
+        const backup = await readBackup(deviceId);
         const { revision } = await readSync();
-        return { backup: { deviceId, recipes, ingredients, mealPlan, shopping }, revision };
+        return { backup, revision };
       }),
 
     /** Reste « à sauvegarder » si une écriture a eu lieu pendant l'envoi. */

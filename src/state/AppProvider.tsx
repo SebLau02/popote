@@ -3,7 +3,8 @@ import { Alert, AppState } from 'react-native';
 
 import type { Snapshot, Store } from '../data/store.ts';
 import { NO_FILTERS, type RecipeFilters } from '../domain/filter.ts';
-import { scheduleBackup } from '../services/backup.ts';
+import type { SyncResult } from '../data/usecases.ts';
+import { runSync, scheduleBackup } from '../services/backup.ts';
 import { getStore } from '../services/database.ts';
 import { getDeviceId, getPin, getPinHash, storePin } from '../services/identity.ts';
 
@@ -18,6 +19,10 @@ type AppValue = {
   /** Exécute une action sur la base puis rafraîchit l'affichage. */
   run: <T>(action: (store: Store) => Promise<T>) => Promise<T | undefined>;
   refresh: () => Promise<void>;
+  /** Envoie ses changements et récupère les recettes des autres. */
+  sync: () => Promise<SyncResult>;
+  /** Idem sans attendre ni signaler l'échec (hors connexion) : ce sera retenté. */
+  syncSoon: () => void;
 };
 
 const AppContext = createContext<AppValue | null>(null);
@@ -60,13 +65,30 @@ export function AppProvider({ children, onReady }: { children: ReactNode; onRead
     if (session) setData(await session.store.load());
   }, [session]);
 
-  // La tâche de fond a pu modifier l'état de sauvegarde pendant l'absence.
+  const sync = useCallback(async () => {
+    try {
+      return await runSync();
+    } finally {
+      await refresh();
+    }
+  }, [refresh]);
+
+  const syncSoon = useCallback(() => {
+    sync().catch((error: unknown) => console.warn('Synchronisation reportée', error));
+  }, [sync]);
+
+  // À l'ouverture et à chaque retour dans l'application. La tâche de fond a aussi pu
+  // modifier l'état de sauvegarde pendant l'absence.
   useEffect(() => {
+    if (!session) return;
+    syncSoon();
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void refresh();
+      if (state !== 'active') return;
+      void refresh();
+      syncSoon();
     });
     return () => subscription.remove();
-  }, [refresh]);
+  }, [session, refresh, syncSoon]);
 
   const run = useCallback(
     async <T,>(action: (store: Store) => Promise<T>): Promise<T | undefined> => {
@@ -102,9 +124,11 @@ export function AppProvider({ children, onReady }: { children: ReactNode; onRead
             setFilters,
             run,
             refresh,
+            sync,
+            syncSoon,
           }
         : null,
-    [session, data, pinHash, pin, savePin, filters, run, refresh],
+    [session, data, pinHash, pin, savePin, filters, run, refresh, sync, syncSoon],
   );
 
   return value ? <AppContext value={value}>{children}</AppContext> : null;
