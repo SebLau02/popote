@@ -1,10 +1,11 @@
 import * as Crypto from 'expo-crypto';
+import * as Linking from 'expo-linking';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { createPin } from '../../data/usecases.ts';
-import { api, BACKUP_INTERVAL_DAYS } from '../../services/config.ts';
+import { api, BACKUP_INTERVAL_DAYS, LATEST_RELEASE_URL } from '../../services/config.ts';
 import { hashPin } from '../../services/identity.ts';
 import { errorMessage, useApp } from '../../state/AppProvider.tsx';
 import { Icon } from '../../ui/Icon.tsx';
@@ -71,6 +72,14 @@ export default function Parametres() {
         { text: 'Générer', onPress: () => void renewPin() },
       ],
     );
+
+  const openLatestRelease = async () => {
+    try {
+      await Linking.openURL(LATEST_RELEASE_URL);
+    } catch {
+      Alert.alert('Ouverture impossible', LATEST_RELEASE_URL);
+    }
+  };
 
   return (
     <Screen contentStyle={styles.content}>
@@ -162,6 +171,26 @@ export default function Parametres() {
               <Txt v="headline">Récupérer mes recettes</Txt>
               <Txt v="bodySm" color="inkMuted">
                 Après un changement de téléphone
+              </Txt>
+            </View>
+            <Icon name="chevron" color={c.inkMuted} />
+          </Pressable>
+        </View>
+      </View>
+
+      <View style={styles.section}>
+        <Txt v="caption" color="inkMuted">
+          Application
+        </Txt>
+        <View style={card}>
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => void openLatestRelease()}
+            style={[styles.between, styles.row]}>
+            <View style={styles.flex}>
+              <Txt v="headline">Télécharger la dernière version</Txt>
+              <Txt v="bodySm" color="inkMuted">
+                Page des mises à jour sur GitHub
               </Txt>
             </View>
             <Icon name="chevron" color={c.inkMuted} />
