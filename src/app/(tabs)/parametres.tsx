@@ -1,9 +1,12 @@
+import * as Crypto from 'expo-crypto';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
+import { createPin } from '../../data/usecases.ts';
 import { api, BACKUP_INTERVAL_DAYS } from '../../services/config.ts';
 import { runBackup } from '../../services/backup.ts';
+import { hashPin } from '../../services/identity.ts';
 import { errorMessage, useApp } from '../../state/AppProvider.tsx';
 import { Icon } from '../../ui/Icon.tsx';
 import { Screen } from '../../ui/layout.tsx';
@@ -18,7 +21,7 @@ const formatDate = (timestamp: number) => {
 };
 
 export default function Parametres() {
-  const { data, deviceId, pinHash, pin, refresh } = useApp();
+  const { data, deviceId, pinHash, pin, savePin, run, refresh } = useApp();
   const router = useRouter();
   const c = useColors();
   const [busy, setBusy] = useState(false);
@@ -44,6 +47,31 @@ export default function Parametres() {
       setBusy(false);
     }
   };
+
+  const renewPin = async () => {
+    setBusy(true);
+    try {
+      const next = await createPin({ api, randomBytes: Crypto.getRandomBytes, hash: hashPin });
+      await run(async (store) => {
+        await store.changePin(deviceId, next.pinHash);
+        await savePin(next.pin, next.pinHash);
+      });
+    } catch (error) {
+      Alert.alert('Nouveau code impossible', errorMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const confirmRenewPin = () =>
+    Alert.alert(
+      'Générer un nouveau code ?',
+      "L'ancien code ne fonctionnera plus. Le nouveau sera appliqué à toutes tes recettes.",
+      [
+        { text: 'Annuler', style: 'cancel' },
+        { text: 'Générer', onPress: () => void renewPin() },
+      ],
+    );
 
   return (
     <Screen contentStyle={styles.content}>
@@ -116,6 +144,17 @@ export default function Parametres() {
               <Badge>Pas encore</Badge>
             )}
           </View>
+          {pinHash && (
+            <View style={divider}>
+              <Button
+                variant="ghost"
+                icon="refresh"
+                label="Nouveau code"
+                disabled={busy}
+                onPress={confirmRenewPin}
+              />
+            </View>
+          )}
           <Pressable
             accessibilityRole="button"
             onPress={() => router.push('/recuperation')}

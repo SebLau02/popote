@@ -91,6 +91,17 @@ test("une recette d'un autre appareil est en lecture seule", async () => {
   await assert.rejects(store.deleteRecipe(id, 'new'), ReadOnlyRecipeError);
 });
 
+test("un nouveau code remplace l'ancien sur les recettes de l'appareil", async () => {
+  const store = await newStore();
+  await store.saveRecipe(input, owner);
+  await store.markBackedUp((await store.getSyncState()).revision, 1);
+
+  await store.changePin('old', 'h2');
+  assert.equal((await store.getSyncState()).isDirty, true);
+  assert.equal((await store.claimRecipes('h1', 'new')).found, 0);
+  assert.equal((await store.claimRecipes('h2', 'new')).claimed, 1);
+});
+
 test('synchro : rien sans changement, reste en attente si écriture pendant envoi', async () => {
   const store = await newStore();
   let pushes = 0;

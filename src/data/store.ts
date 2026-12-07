@@ -371,6 +371,12 @@ export function createStore(db: Db, deps: { now: () => number; newId: () => stri
         await touch();
       }),
 
+    /** Nouveau code : toutes les recettes de l'appareil passent dessus. */
+    changePin: (deviceId: string, pinHash: string): Promise<void> =>
+      transaction(async () => {
+        if ((await stampPin(deviceId, pinHash)) > 0) await touch();
+      }),
+
     /**
      * Récupération des droits : les recettes portant ce code passent sur cet appareil.
      * `found` compte les recettes du code, `claimed` celles qui ont changé d'appareil.
