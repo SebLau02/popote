@@ -5,7 +5,7 @@ import { PinCells, Screen } from './layout.tsx';
 import { Button, LinkText, Txt } from './primitives.tsx';
 import { radius, space, useColors } from './theme.ts';
 
-/** Communique le code généré : il ne sera plus jamais affiché. */
+/** Communique le code généré ; il reste consultable dans les paramètres. */
 export function PinReveal({
   pin,
   busy,
@@ -30,13 +30,13 @@ export function PinReveal({
         <Txt v="titleLg">Protège tes recettes</Txt>
         <Txt color="inkMuted">
           {
-            "C'est ta première recette. Note ce code : il te permettra de retrouver le droit de modifier tes recettes si tu changes de téléphone. Il ne sera plus affiché."
+            "C'est ta première recette. Note ce code : il te permettra de retrouver le droit de modifier tes recettes si tu changes de téléphone. Tu pourras le revoir dans Paramètres."
           }
         </Txt>
       </View>
       <PinCells filled={pin.length} digits={pin} />
       <Txt v="bodySm" color="inkMuted" style={styles.center}>
-        {"Ton code n'est jamais enregistré en clair."}
+        Ton code est conservé chiffré sur ce téléphone.
       </Txt>
     </Screen>
   );

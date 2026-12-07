@@ -5,13 +5,14 @@ import type { Snapshot, Store } from '../data/store.ts';
 import { NO_FILTERS, type RecipeFilters } from '../domain/filter.ts';
 import { scheduleBackup } from '../services/backup.ts';
 import { getStore } from '../services/database.ts';
-import { getDeviceId, getPinHash, savePinHash } from '../services/identity.ts';
+import { getDeviceId, getPin, getPinHash, storePin } from '../services/identity.ts';
 
 type AppValue = {
   data: Snapshot;
   deviceId: string;
   pinHash: string | null;
-  setPinHash: (hash: string) => Promise<void>;
+  pin: string | null;
+  savePin: (pin: string, hash: string) => Promise<void>;
   filters: RecipeFilters;
   setFilters: (filters: RecipeFilters) => void;
   /** Exécute une action sur la base puis rafraîchit l'affichage. */
@@ -35,14 +36,16 @@ type Session = { store: Store; deviceId: string };
 export function AppProvider({ children, onReady }: { children: ReactNode; onReady: () => void }) {
   const [session, setSession] = useState<Session | null>(null);
   const [data, setData] = useState<Snapshot | null>(null);
-  const [pinHash, setPin] = useState<string | null>(null);
+  const [pinHash, setPinHash] = useState<string | null>(null);
+  const [pin, setPin] = useState<string | null>(null);
   const [filters, setFilters] = useState<RecipeFilters>(NO_FILTERS);
 
   useEffect(() => {
     (async () => {
       const store = await getStore();
       const deviceId = await getDeviceId();
-      setPin(await getPinHash());
+      setPinHash(await getPinHash());
+      setPin(await getPin());
       setData(await store.load());
       setSession({ store, deviceId });
       onReady();
@@ -80,9 +83,10 @@ export function AppProvider({ children, onReady }: { children: ReactNode; onRead
     [session, refresh],
   );
 
-  const setPinHash = useCallback(async (hash: string) => {
-    await savePinHash(hash);
-    setPin(hash);
+  const savePin = useCallback(async (code: string, hash: string) => {
+    await storePin(code, hash);
+    setPin(code);
+    setPinHash(hash);
   }, []);
 
   const value = useMemo<AppValue | null>(
@@ -92,14 +96,15 @@ export function AppProvider({ children, onReady }: { children: ReactNode; onRead
             data,
             deviceId: session.deviceId,
             pinHash,
-            setPinHash,
+            pin,
+            savePin,
             filters,
             setFilters,
             run,
             refresh,
           }
         : null,
-    [session, data, pinHash, setPinHash, filters, run, refresh],
+    [session, data, pinHash, pin, savePin, filters, run, refresh],
   );
 
   return value ? <AppContext value={value}>{children}</AppContext> : null;

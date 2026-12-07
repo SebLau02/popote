@@ -1,5 +1,5 @@
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { api, BACKUP_INTERVAL_DAYS } from '../../services/config.ts';
@@ -18,10 +18,14 @@ const formatDate = (timestamp: number) => {
 };
 
 export default function Parametres() {
-  const { data, deviceId, pinHash, refresh } = useApp();
+  const { data, deviceId, pinHash, pin, refresh } = useApp();
   const router = useRouter();
   const c = useColors();
   const [busy, setBusy] = useState(false);
+  const [pinShown, setPinShown] = useState(false);
+
+  // Le code est de nouveau masqué dès qu'on quitte l'écran.
+  useFocusEffect(useCallback(() => () => setPinShown(false), []));
 
   const mine = data.recipes.filter((recipe) => recipe.ownerDeviceId === deviceId).length;
   const { isDirty, lastBackupAt } = data.sync;
@@ -94,7 +98,17 @@ export default function Parametres() {
           </View>
           <View style={[styles.between, styles.row, divider]}>
             <Txt>Code PIN</Txt>
-            {pinHash ? (
+            {pin ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={pinShown ? 'Masquer le code' : 'Afficher le code'}
+                onPress={() => setPinShown(!pinShown)}
+                hitSlop={12}
+                style={styles.pin}>
+                <Txt v="quantity">{pinShown ? pin : '•'.repeat(pin.length)}</Txt>
+                <Icon name={pinShown ? 'eyeOff' : 'eye'} color={c.inkMuted} />
+              </Pressable>
+            ) : pinHash ? (
               <Badge tone="herb" icon="check">
                 Défini
               </Badge>
@@ -146,6 +160,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: space.s3,
   },
+  pin: { flexDirection: 'row', alignItems: 'center', gap: space.s3 },
   row: { minHeight: 52, paddingVertical: space.s3, paddingHorizontal: space.s4 },
   device: { borderRadius: radius.md, paddingVertical: space.s3, paddingHorizontal: space.s4 },
 });

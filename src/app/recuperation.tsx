@@ -16,7 +16,7 @@ import { Button, LinkText, Txt } from '../ui/primitives.tsx';
 import { radius, space, useColors } from '../ui/theme.ts';
 
 export default function Recuperation() {
-  const { data, deviceId, setPinHash, run } = useApp();
+  const { data, deviceId, savePin, run } = useApp();
   const router = useRouter();
   const c = useColors();
   const input = useRef<ComponentRef<typeof TextInput>>(null);
@@ -34,7 +34,7 @@ export default function Recuperation() {
     const pinHash = await hashPin(value);
     const result = await run((store) => recoverWithPin(store, api, deviceId, pinHash));
     if (result && result.found > 0) {
-      await setPinHash(pinHash);
+      await savePin(value, pinHash);
       const { claimed } = result;
       setStatus({
         ok: true,

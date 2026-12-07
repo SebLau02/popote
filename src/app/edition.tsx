@@ -22,7 +22,7 @@ import { aisleColors, radius, space, useColors } from '../ui/theme.ts';
 
 export default function Edition() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { data, deviceId, pinHash, setPinHash, run } = useApp();
+  const { data, deviceId, pinHash, savePin, run } = useApp();
   const router = useRouter();
   const c = useColors();
 
@@ -111,7 +111,7 @@ export default function Edition() {
         onBack={() => setNewPin(null)}
         onConfirm={() =>
           void guard(async () => {
-            await setPinHash(newPin.pinHash);
+            await savePin(newPin.pin, newPin.pinHash);
             await persist(newPin.pinHash);
           })
         }
