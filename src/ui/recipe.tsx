@@ -51,13 +51,11 @@ export function TagList({ tags }: { tags: string[] }) {
 
 export function RecipeCard({
   recipe,
-  readOnly,
   added,
   onPress,
   onTogglePlan,
 }: {
   recipe: Recipe;
-  readOnly: boolean;
   added: boolean;
   onPress: () => void;
   onTogglePlan: () => void;
@@ -74,11 +72,6 @@ export function RecipeCard({
       ]}>
       <View>
         <RecipeImage recipe={recipe} letterSize={44} style={styles.cardMedia} />
-        {readOnly && (
-          <View style={styles.flag}>
-            <Badge icon="lock">Lecture seule</Badge>
-          </View>
-        )}
         <Button
           small
           icon={added ? 'check' : 'plus'}
@@ -163,7 +156,6 @@ const styles = StyleSheet.create({
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   card: { flex: 1, borderWidth: 1, borderRadius: radius.md, overflow: 'hidden' },
   cardMedia: { aspectRatio: 4 / 3 },
-  flag: { position: 'absolute', top: space.s2, left: space.s2 },
   add: { position: 'absolute', right: space.s2, bottom: space.s2 },
   cardBody: { padding: space.s3, paddingBottom: space.s4, gap: 6 },
   meta: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.s3 },

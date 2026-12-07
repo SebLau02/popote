@@ -25,7 +25,7 @@ const MODES: { value: IngredientMode; label: string }[] = [
 ];
 
 export default function Catalogue() {
-  const { data, deviceId, filters, setFilters, run, sync } = useApp();
+  const { data, filters, setFilters, run, sync } = useApp();
   const [refreshing, setRefreshing] = useState(false);
   const router = useRouter();
   const c = useColors();
@@ -173,7 +173,6 @@ export default function Catalogue() {
         <View style={{ width: cardWidth }}>
           <RecipeCard
             recipe={item}
-            readOnly={item.ownerDeviceId !== deviceId}
             added={planned.has(item.id)}
             onPress={() => router.push(`/recette/${item.id}`)}
             onTogglePlan={() =>
