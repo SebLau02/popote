@@ -39,9 +39,6 @@ export function Frame({ children }: { children: ReactNode }) {
               );
             })}
           </View>
-          <Txt v="bodySm" color="inkMuted" style={styles.about}>
-            Projet portfolio · React Native + Expo (Web)
-          </Txt>
         </View>
       </View>
       <View style={styles.fill}>{children}</View>
@@ -67,5 +64,4 @@ const styles = StyleSheet.create({
   brand: { fontFamily: fonts.display, fontSize: 26 },
   nav: { flexDirection: 'row', gap: space.s2 },
   link: { paddingVertical: 10, paddingHorizontal: space.s4, borderRadius: radius.pill },
-  about: { marginLeft: 'auto' },
 });
