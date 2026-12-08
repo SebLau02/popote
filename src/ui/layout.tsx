@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,7 +13,6 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { PIN_LENGTH } from '../domain/pin.ts';
 import { Icon, type IconName } from './Icon.tsx';
 import { Txt } from './primitives.tsx';
 import { fonts, radius, space, useColors } from './theme.ts';
@@ -104,43 +104,6 @@ export function ModalSheet({
   );
 }
 
-/** Cases du code : points à la saisie, chiffres quand on le communique. */
-export function PinCells({
-  filled,
-  digits,
-  error = false,
-}: {
-  filled: number;
-  digits?: string;
-  error?: boolean;
-}) {
-  const c = useColors();
-  return (
-    <View style={styles.pin}>
-      {Array.from({ length: PIN_LENGTH }, (_, index) => {
-        const active = !digits && index === filled;
-        return (
-          <View
-            key={index}
-            style={[
-              styles.pinCell,
-              {
-                backgroundColor: active ? c.surface : c.surfaceSunken,
-                borderColor: error ? c.danger : active ? c.paprika : 'transparent',
-              },
-            ]}>
-            {digits ? (
-              <Txt v="titleLg">{digits[index]}</Txt>
-            ) : (
-              index < filled && <View style={[styles.pinDot, { backgroundColor: c.ink }]} />
-            )}
-          </View>
-        );
-      })}
-    </View>
-  );
-}
-
 const TABS: Record<string, { label: string; icon: IconName }> = {
   index: { label: 'Recettes', icon: 'book' },
   planning: { label: 'Planning', icon: 'calendar' },
@@ -213,22 +176,13 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(42,31,26,0.45)', justifyContent: 'flex-end' },
   sheet: {
     flexShrink: 1,
+    ...Platform.select({ web: { width: '100%', maxWidth: 480, alignSelf: 'center' } }),
     borderTopLeftRadius: radius.lg,
     borderTopRightRadius: radius.lg,
     paddingTop: space.s3,
   },
   grabber: { width: 40, height: 5, borderRadius: radius.pill, alignSelf: 'center' },
   sheetContent: { padding: space.s4, gap: space.s4 },
-  pin: { flexDirection: 'row', justifyContent: 'center', gap: space.s2 },
-  pinCell: {
-    width: 44,
-    height: 56,
-    borderRadius: radius.md,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pinDot: { width: 12, height: 12, borderRadius: 6 },
   tabs: { flexDirection: 'row', paddingTop: 6, borderTopWidth: StyleSheet.hairlineWidth },
   tab: { flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 3 },
   tabLabel: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16 },

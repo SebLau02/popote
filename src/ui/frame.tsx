@@ -1,6 +1,4 @@
 import type { ReactNode } from 'react';
-import { useWindowDimensions } from 'react-native';
 
-export const useContentWidth = () => useWindowDimensions().width;
-
+/** L'habillage n'existe que sur le web. */
 export const Frame = ({ children }: { children: ReactNode }) => children;

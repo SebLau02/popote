@@ -11,7 +11,8 @@ import { api, DEVELOPER_EMAIL } from '../services/config';
 import { hashPin } from '../services/identity';
 import { useApp } from '../state/AppProvider.tsx';
 import { Icon } from '../ui/Icon.tsx';
-import { PinCells, Screen } from '../ui/layout.tsx';
+import { Screen } from '../ui/layout.tsx';
+import { PinCells } from '../ui/PinCells.tsx';
 import { Button, LinkText, Txt } from '../ui/primitives.tsx';
 import { radius, space, useColors } from '../ui/theme.ts';
 

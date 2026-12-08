@@ -63,15 +63,36 @@ export function RecipeCard({
   const c = useColors();
   const duration = formatDuration(recipe.durationMinutes);
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
+    <View
       style={[
         styles.card,
         { backgroundColor: c.surface, borderColor: c.line, boxShadow: c.shadowCard },
       ]}>
-      <View>
+      <Pressable accessibilityRole="button" onPress={onPress} style={styles.cardPress}>
         <RecipeImage recipe={recipe} letterSize={44} style={styles.cardMedia} />
+        <View style={styles.cardBody}>
+          <Txt v="headline">{recipe.title}</Txt>
+          <View style={styles.meta}>
+            {duration !== '' && (
+              <View style={styles.metaItem}>
+                <Icon name="clock" color={c.inkMuted} size={15} />
+                <Txt v="bodySm" color="inkMuted">
+                  {duration}
+                </Txt>
+              </View>
+            )}
+            <View style={styles.metaItem}>
+              <Icon name="users" color={c.inkMuted} size={15} />
+              <Txt v="bodySm" color="inkMuted">
+                {recipe.defaultServings} pers.
+              </Txt>
+            </View>
+          </View>
+          <TagList tags={recipe.tags} />
+        </View>
+      </Pressable>
+      {/* Posé sur la photo, hors de la zone cliquable de la carte. */}
+      <View style={styles.addAnchor}>
         <Button
           small
           icon={added ? 'check' : 'plus'}
@@ -81,27 +102,7 @@ export function RecipeCard({
           style={styles.add}
         />
       </View>
-      <View style={styles.cardBody}>
-        <Txt v="headline">{recipe.title}</Txt>
-        <View style={styles.meta}>
-          {duration !== '' && (
-            <View style={styles.metaItem}>
-              <Icon name="clock" color={c.inkMuted} size={15} />
-              <Txt v="bodySm" color="inkMuted">
-                {duration}
-              </Txt>
-            </View>
-          )}
-          <View style={styles.metaItem}>
-            <Icon name="users" color={c.inkMuted} size={15} />
-            <Txt v="bodySm" color="inkMuted">
-              {recipe.defaultServings} pers.
-            </Txt>
-          </View>
-        </View>
-        <TagList tags={recipe.tags} />
-      </View>
-    </Pressable>
+    </View>
   );
 }
 
@@ -155,7 +156,16 @@ const styles = StyleSheet.create({
   media: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   card: { flex: 1, borderWidth: 1, borderRadius: radius.md, overflow: 'hidden' },
+  cardPress: { flex: 1 },
   cardMedia: { aspectRatio: 4 / 3 },
+  addAnchor: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    aspectRatio: 4 / 3,
+    pointerEvents: 'box-none',
+  },
   add: { position: 'absolute', right: space.s2, bottom: space.s2 },
   cardBody: { padding: space.s3, paddingBottom: space.s4, gap: 6 },
   meta: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.s3 },

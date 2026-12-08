@@ -126,10 +126,12 @@ export function Badge({
 
 export function Chip({
   label,
+  count,
   selected,
   onPress,
 }: {
   label: string;
+  count?: number;
   selected: boolean;
   onPress: () => void;
 }) {
@@ -151,6 +153,11 @@ export function Chip({
       <Txt v="label" style={{ color }}>
         {label}
       </Txt>
+      {count !== undefined && (
+        <Txt v="bodySm" color={selected ? 'paprikaInk' : 'inkMuted'}>
+          {count}
+        </Txt>
+      )}
     </Pressable>
   );
 }

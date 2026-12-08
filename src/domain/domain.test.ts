@@ -110,6 +110,8 @@ test('filtre par texte, tag et ingrédients (ET / OU)', () => {
   assert.deepEqual(ids({ query: 'vegetarien' }), ['Curry']);
   assert.deepEqual(ids({ ingredientIds: ['riz', 'lait'], mode: 'all' }), ['Curry']);
   assert.deepEqual(ids({ ingredientIds: ['riz', 'lait'], mode: 'any' }), ['Curry', 'Risotto']);
+  assert.deepEqual(ids({ tags: [curry.tags[0]!] }), ['Curry']);
+  assert.deepEqual(ids({ tags: ['Inconnu'] }), []);
 });
 
 test('tirage au hasard : ne répète pas, gère la liste vide', () => {

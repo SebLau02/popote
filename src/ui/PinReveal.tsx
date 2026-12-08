@@ -1,7 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 
 import { Icon } from './Icon.tsx';
-import { PinCells, Screen } from './layout.tsx';
+import { Screen } from './layout.tsx';
+import { PinCells } from './PinCells.tsx';
 import { Button, LinkText, Txt } from './primitives.tsx';
 import { radius, space, useColors } from './theme.ts';
 
