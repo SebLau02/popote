@@ -1,0 +1,151 @@
+import type { Recipe } from '../domain/types.ts';
+import type { Unit } from '../domain/units.ts';
+
+function recipe(
+  id: string,
+  title: string,
+  defaultServings: number,
+  durationMinutes: number,
+  tags: string[],
+  lines: [ingredientId: string, quantity: number | null, unit: Unit][],
+  instructions: string[],
+): Recipe {
+  return {
+    id,
+    title,
+    defaultServings,
+    durationMinutes,
+    tags,
+    instructions,
+    imagePath: null,
+    ownerDeviceId: 'auteur-demo',
+    ownerPinHash: '',
+    lastModified: 0,
+    ingredients: lines.map(([ingredientId, quantity, unit]) => ({ ingredientId, quantity, unit })),
+  };
+}
+
+export const DEMO_RECIPES: Recipe[] = [
+  recipe(
+    'curry-pois-chiches',
+    'Curry de pois chiches',
+    4,
+    35,
+    ['Végétarien', 'Rapide'],
+    [
+      ['pois-chiches-cuits', 400, 'g'],
+      ['lait-de-coco', 40, 'cl'],
+      ['tomates-concassees', 400, 'g'],
+      ['oignon-jaune', 1, ''],
+      ['ail', 2, 'pièce'],
+      ['pate-de-curry', 30, 'g'],
+      ['riz-basmati', 300, 'g'],
+    ],
+    [
+      'Faire revenir l’oignon et l’ail émincés.',
+      'Ajouter la pâte de curry, les tomates et le lait de coco.',
+      'Ajouter les pois chiches et laisser mijoter 20 minutes.',
+      'Servir avec le riz.',
+    ],
+  ),
+  recipe(
+    'pates-courgette',
+    'Pâtes à la courgette et au parmesan',
+    2,
+    20,
+    ['Végétarien', 'Rapide'],
+    [
+      ['pates', 200, 'g'],
+      ['courgette', 2, ''],
+      ['parmesan', 40, 'g'],
+      ['ail', 1, 'pièce'],
+      ['huile-d-olive', null, ''],
+    ],
+    [
+      'Cuire les pâtes.',
+      'Faire dorer la courgette en dés avec l’ail dans l’huile.',
+      'Mélanger avec les pâtes et le parmesan.',
+    ],
+  ),
+  recipe(
+    'saumon-riz',
+    'Saumon laqué au miel et riz',
+    2,
+    25,
+    ['Poisson'],
+    [
+      ['saumon', 300, 'g'],
+      ['sauce-soja', 4, 'cl'],
+      ['miel', 30, 'g'],
+      ['gingembre', null, ''],
+      ['riz-basmati', 150, 'g'],
+      ['brocoli', 1, ''],
+    ],
+    [
+      'Mélanger la sauce soja, le miel et le gingembre râpé.',
+      'Cuire le riz et le brocoli.',
+      'Saisir le saumon puis le napper de sauce.',
+    ],
+  ),
+  recipe(
+    'quiche-lorraine',
+    'Quiche lorraine',
+    6,
+    50,
+    ['Classique'],
+    [
+      ['pate-brisee', 1, ''],
+      ['lardons', 200, 'g'],
+      ['oeufs', 3, ''],
+      ['creme-fraiche', 20, 'cl'],
+      ['lait', 20, 'cl'],
+      ['comte-rape', 80, 'g'],
+    ],
+    [
+      'Préchauffer le four à 180 °C.',
+      'Faire dorer les lardons.',
+      'Battre les œufs avec la crème et le lait.',
+      'Garnir la pâte et cuire 35 minutes.',
+    ],
+  ),
+  recipe(
+    'risotto-champignons',
+    'Risotto aux champignons',
+    4,
+    40,
+    ['Végétarien'],
+    [
+      ['riz-arborio', 320, 'g'],
+      ['champignons-de-paris', 300, 'g'],
+      ['echalote', 2, ''],
+      ['vin-blanc', 10, 'cl'],
+      ['bouillon-de-legumes', 1, 'L'],
+      ['parmesan', 60, 'g'],
+      ['beurre', 30, 'g'],
+    ],
+    [
+      'Faire suer les échalotes puis nacrer le riz.',
+      'Déglacer au vin blanc.',
+      'Ajouter le bouillon louche par louche.',
+      'Incorporer les champignons poêlés, le beurre et le parmesan.',
+    ],
+  ),
+  recipe(
+    'salade-grecque',
+    'Salade grecque',
+    2,
+    15,
+    ['Végétarien', 'Rapide', 'Été'],
+    [
+      ['tomate', 3, ''],
+      ['concombre', 1, ''],
+      ['feta', 150, 'g'],
+      ['oignon-rouge', 1, ''],
+      ['huile-d-olive', null, ''],
+    ],
+    [
+      'Couper les légumes et la feta.',
+      'Assaisonner d’huile d’olive.',
+    ],
+  ),
+];

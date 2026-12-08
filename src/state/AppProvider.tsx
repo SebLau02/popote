@@ -4,9 +4,9 @@ import { Alert, AppState } from 'react-native';
 import type { Snapshot, Store } from '../data/store.ts';
 import { NO_FILTERS, type RecipeFilters } from '../domain/filter.ts';
 import type { SyncResult } from '../data/usecases.ts';
-import { runSync, scheduleBackup } from '../services/backup.ts';
-import { getStore } from '../services/database.ts';
-import { getDeviceId, getPin, getPinHash, storePin } from '../services/identity.ts';
+import { runSync, scheduleBackup } from '../services/backup';
+import { getStore } from '../services/database';
+import { getDeviceId, getPin, getPinHash, storePin } from '../services/identity';
 
 type AppValue = {
   data: Snapshot;

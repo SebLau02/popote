@@ -6,15 +6,16 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { filterRecipes, type IngredientMode } from '../../domain/filter.ts';
 import { plural } from '../../domain/quantities.ts';
-import { api } from '../../services/config.ts';
+import { api } from '../../services/config';
 import { errorMessage, useApp } from '../../state/AppProvider.tsx';
+import { useContentWidth } from '../../ui/frame';
+import { NewRecipeButton } from '../../ui/NewRecipeButton';
 import { Button, Chip, LinkText, SearchField, SegmentedControl, Txt } from '../../ui/primitives.tsx';
 import { RecipeCard } from '../../ui/recipe.tsx';
 import { space, useColors } from '../../ui/theme.ts';
@@ -30,7 +31,7 @@ export default function Catalogue() {
   const router = useRouter();
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const cardWidth = (useWindowDimensions().width - 2 * space.s4 - space.s3) / 2;
+  const cardWidth = (useContentWidth() - 2 * space.s4 - space.s3) / 2;
 
   const recipes = filterRecipes(data.recipes, filters);
   const planned = new Set(data.mealPlan.map((entry) => entry.recipeId));
@@ -78,11 +79,7 @@ export default function Catalogue() {
         <Txt v="display" style={styles.flex}>
           {"Qu'est-ce qu'on mange ?"}
         </Txt>
-        <Button
-          icon="plus"
-          accessibilityLabel="Créer une recette"
-          onPress={() => router.push('/edition')}
-        />
+        <NewRecipeButton />
       </View>
       <SearchField
         value={filters.query}

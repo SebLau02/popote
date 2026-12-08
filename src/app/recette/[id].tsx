@@ -1,20 +1,19 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatDuration, formatRecipeQuantity, plural } from '../../domain/quantities.ts';
-import { deleteRecipeImage } from '../../services/images.ts';
 import { useApp } from '../../state/AppProvider.tsx';
-import { Icon } from '../../ui/Icon.tsx';
 import { BottomBar } from '../../ui/layout.tsx';
 import { Button, Txt } from '../../ui/primitives.tsx';
+import { RecipeActions } from '../../ui/RecipeActions';
 import { RecipeImage, ServingsStepper, TagList } from '../../ui/recipe.tsx';
 import { radius, space, useColors } from '../../ui/theme.ts';
 
 export default function FicheRecette() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data, deviceId, run, syncSoon } = useApp();
+  const { data, deviceId, run } = useApp();
   const router = useRouter();
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -30,23 +29,6 @@ export default function FicheRecette() {
   const names = new Map(data.ingredients.map((item) => [item.id, item.name]));
   const portions = plural(servings, 'portion');
   const upToDate = planned?.servings === servings;
-
-  const remove = () =>
-    Alert.alert('Supprimer la recette ?', recipe.title, [
-      { text: 'Annuler', style: 'cancel' },
-      {
-        text: 'Supprimer',
-        style: 'destructive',
-        onPress: () => {
-          router.back();
-          void run(async (store) => {
-            const image = await store.deleteRecipe(recipe.id, deviceId);
-            if (image) deleteRecipeImage(image);
-            syncSoon();
-          });
-        },
-      },
-    ]);
 
   return (
     <View style={[styles.fill, { backgroundColor: c.bg }]}>
@@ -79,33 +61,7 @@ export default function FicheRecette() {
             <TagList tags={recipe.tags} />
           </View>
 
-          {owned ? (
-            <View style={styles.actions}>
-              <Button
-                small
-                variant="secondary"
-                label="Modifier"
-                onPress={() => router.push({ pathname: '/edition', params: { id: recipe.id } })}
-                style={styles.fill}
-              />
-              <Button
-                small
-                variant="danger"
-                icon="trash"
-                label="Supprimer"
-                onPress={remove}
-                style={styles.fill}
-              />
-            </View>
-          ) : (
-            <View style={[styles.note, { backgroundColor: c.surfaceSunken }]}>
-              <Icon name="lock" color={c.inkMuted} />
-              <Txt v="bodySm" style={styles.fill}>
-                <Txt v="label">Lecture seule.</Txt> Cette recette a été créée sur un autre appareil.
-                Tu peux la cuisiner et l’ajouter au planning, mais pas la modifier.
-              </Txt>
-            </View>
-          )}
+          <RecipeActions recipe={recipe} />
 
           <View style={[styles.card, styles.servings, cardColors(c)]}>
             <View>
@@ -196,8 +152,6 @@ const styles = StyleSheet.create({
   },
   group: { gap: space.s2 },
   meta: { flexDirection: 'row', gap: space.s4 },
-  actions: { flexDirection: 'row', gap: space.s2 },
-  note: { flexDirection: 'row', gap: space.s3, padding: space.s3, borderRadius: radius.md },
   card: { borderWidth: 1, borderRadius: radius.md, overflow: 'hidden' },
   servings: {
     flexDirection: 'row',

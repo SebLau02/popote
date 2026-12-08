@@ -2,7 +2,7 @@ import { Image, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } fr
 
 import { formatDuration } from '../domain/quantities.ts';
 import type { Recipe } from '../domain/types.ts';
-import { imageUri } from '../services/images.ts';
+import { imageUri } from '../services/images';
 import { Icon } from './Icon.tsx';
 import { Badge, Button, Txt } from './primitives.tsx';
 import { fonts, radius, space, useColors } from './theme.ts';

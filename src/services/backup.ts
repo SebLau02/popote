@@ -2,10 +2,10 @@ import * as BackgroundTask from 'expo-background-task';
 import * as TaskManager from 'expo-task-manager';
 
 import { syncAll, syncIfDirty } from '../data/usecases.ts';
-import { api, BACKUP_INTERVAL_DAYS } from './config.ts';
-import { getStore } from './database.ts';
-import { getDeviceId } from './identity.ts';
-import { photos } from './images.ts';
+import { api, BACKUP_INTERVAL_DAYS } from './config';
+import { getStore } from './database';
+import { getDeviceId } from './identity';
+import { photos } from './images';
 
 const TASK = 'popote-backup';
 

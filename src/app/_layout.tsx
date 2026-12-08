@@ -10,6 +10,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppProvider } from '../state/AppProvider.tsx';
+import { Frame } from '../ui/frame';
 import { useColors } from '../ui/theme.ts';
 
 void SplashScreen.preventAutoHideAsync();
@@ -35,14 +36,16 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <AppProvider onReady={hideSplash}>
-        <StatusBar style="auto" />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="hasard" options={modal} />
-          <Stack.Screen name="article" options={modal} />
-        </Stack>
-      </AppProvider>
+      <Frame>
+        <AppProvider onReady={hideSplash}>
+          <StatusBar style="auto" />
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="hasard" options={modal} />
+            <Stack.Screen name="article" options={modal} />
+          </Stack>
+        </AppProvider>
+      </Frame>
     </SafeAreaProvider>
   );
 }
