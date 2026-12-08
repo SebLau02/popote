@@ -35,13 +35,15 @@
     "@types/react": "~19.3.0",
     "eslint": "^9.0.0",
     "eslint-config-expo": "~58.0.4",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "wrangler": "^4.171.1"
   },
   "scripts": {
     "start": "expo start",
     "apk": "expo prebuild --platform android && cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a",
     "android": "expo run:android",
     "ios": "expo run:ios",
+    "build:web": "expo export -p web",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
     "test": "node --no-warnings --test \"src/**/*.test.ts\""

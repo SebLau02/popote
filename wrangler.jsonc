@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "popote",
+  "compatibility_date": "2026-11-01",
+  // Démo web seule : fichiers statiques produits par `expo export -p web`.
+  "assets": {
+    "directory": "dist",
+    // Les adresses internes (/courses, /recette/…) renvoient la page de l'application.
+    "not_found_handling": "single-page-application"
+  },
+  // Crée le DNS et le certificat au premier déploiement.
+  "routes": [{ "pattern": "popote.sebastienlau.fr", "custom_domain": true }]
+}
