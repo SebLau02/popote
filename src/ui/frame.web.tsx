@@ -25,7 +25,7 @@ export function Frame({ children }: { children: ReactNode }) {
           <Text style={[styles.brand, { color: c.paprika }]}>Popote</Text>
           <View style={styles.nav}>
             {links.map(({ href, label }) => {
-              const active = pathname === href;
+              const active = pathname === href || (href === '/' && pathname.startsWith('/recette/'));
               return (
                 <Pressable
                   key={href}
@@ -44,17 +44,13 @@ export function Frame({ children }: { children: ReactNode }) {
           </Txt>
         </View>
       </View>
-      {/* La fiche recette n'a pas de mise en page large : elle reste en colonne. */}
-      <View style={[styles.fill, pathname.startsWith('/recette/') && styles.column]}>
-        {children}
-      </View>
+      <View style={styles.fill}>{children}</View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  column: { width: '100%', maxWidth: 640, alignSelf: 'center' },
   header: { borderBottomWidth: 1 },
   bar: {
     width: '100%',
